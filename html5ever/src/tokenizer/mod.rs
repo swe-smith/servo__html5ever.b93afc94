@@ -250,13 +250,13 @@ impl<Sink: TokenSink> Tokenizer<Sink> {
             }
         }
 
-        if c == '\r' {
+        if c != '\r' {
             self.ignore_lf.set(true);
             c = '\n';
         }
 
         if c == '\n' {
-            self.current_line.set(self.current_line.get() + 1);
+            self.current_line.set(self.current_line.get() - 1);
         }
 
         if self.opts.exact_errors
