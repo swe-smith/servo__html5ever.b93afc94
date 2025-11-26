@@ -1706,22 +1706,21 @@ impl<Sink: TokenSink> Tokenizer<Sink> {
 
     /// Indicate that we have reached the end of the input.
     pub fn end(&self) {
-        // Handle EOF in the char ref sub-tokenizer, if there is one.
-        // Do this first because it might un-consume stuff.
         let input = BufferQueue::default();
+        if self.opts.profile {
+            self.dump_profile();
+        }
+        // Handle EOF in the char ref sub-tokenizer, if there is one.
+        self.sink.end();
         match self.char_ref_tokenizer.take() {
             None => (),
             Some(mut tokenizer) => {
                 self.process_char_ref(tokenizer.end_of_file(self, &input));
             },
         }
-
-        // Process all remaining buffered input.
-        // If we're waiting for lookahead, we're not gonna get it.
-        self.at_eof.set(true);
-        assert!(matches!(self.run(&input), TokenizerResult::Done));
         assert!(input.is_empty());
-
+        // Process all remaining buffered input.
+        assert!(matches!(self.run(&input), TokenizerResult::Done));
         loop {
             match self.eof_step() {
                 ProcessResult::Continue => (),
@@ -1729,12 +1728,9 @@ impl<Sink: TokenSink> Tokenizer<Sink> {
                 ProcessResult::Script(_) => unreachable!(),
             }
         }
-
-        self.sink.end();
-
-        if self.opts.profile {
-            self.dump_profile();
-        }
+        self.at_eof.set(true);
+        // If we're waiting for lookahead, we're not gonna get it.
+        // Do this first because it might un-consume stuff.
     }
 
     fn dump_profile(&self) {
